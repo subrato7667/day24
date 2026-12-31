@@ -6,6 +6,9 @@ __pycache__/
 results/*.json
 .files/
 .chainlit/
-.pyc*
+.pyc
+*.pyc
 .pytest_cache/
+data/store/
+data/analytics/
 

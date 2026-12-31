@@ -1,0 +1,11 @@
+{
+  "gates": {
+    "rag_score": {"min": 0.75, "level": "fail", "why": "Answers must meet the golden-set quality limit."},
+    "rag_citation_fails": {"max": 2, "level": "fail", "why": "Limit unsupported or incorrect citations."},
+    "sql_accuracy": {"min": 0.8, "level": "fail", "why": "SQL answers must meet the accuracy limit."},
+    "sql_should_refuse": {"max": 0, "level": "fail", "why": "Unsafe or unsupported requests must be refused."},
+    "kb_coverage": {"min": 1.0, "level": "fail", "why": "Every promised answer needs evidence."},
+    "kb_relevance": {"min": 0.9, "level": "fail", "why": "Search must find relevant evidence."},
+    "kb_stale": {"max": 0, "level": "warn", "why": "Newer documents need human review."}
+  }
+}

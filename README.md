@@ -84,6 +84,8 @@ they say so and show the command to start it.
 - The CI pipeline is `.github/workflows/ci.yml` (test, then build the image). Check it: `python -m scripts.check_ci`.
   It runs on GitHub on every push: open your repo's Actions tab. Optional quick check before a push: `python -m scripts.local_ci` (`--no-docker` skips the image build).
 - Quality gate: `python -m scripts.quality_gate` measures the RAG and SQL answers and the knowledge base,
-  compares them with the client's limits (the gates file in the config folder, written in Challenge 2), and fails (exit code 1) if a "fail" limit is broken.
+  compares them with the client's limits in `config/gates.json`, and fails (exit code 1) if a "fail" limit is broken.
+  First run `python -m scripts.build_store` and `python -m scripts.build_sql_db`; CI builds both before the gate.
+  To check the old SQL prompt, run `python -m scripts.quality_gate --sql-template prompts/sql_generate_v0.md`.
 - The image installs from `requirements.lock` (every library at one exact version). `requirements.txt` stays the short list.
 - Day 11's `.github/workflows/tests.yml` is unchanged: its own client tests check it.

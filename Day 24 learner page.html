@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<!-- saved from url=(0073)https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 24 learner page</title>
+<meta name="claude:search" content="Day 24: Copilot context, knowledge-base quality, Docker, a CI pipeline, a broken build to fix, and a quality gate for RAG and Text-to-SQL answers.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="stylesheet" href="./Day 24 learner page_files/css2">
+<style>
+/* Layout: lab-notebook column on graph paper, shared with Days 1–5 so the course reads as one set */
+:root{
+  --bg:#f6f7f4; --grid:#e3e7e1; --surface:#ffffff; --ink:#18232e; --muted:#5b6670; --line:#d4dad6;
+  --cl:#0e7c6b; --cls:#d7efe9; --op:#6b4fbf; --ops:#e8e2f7; --am:#a15c00; --ams:#f5e6cf; --ok:#1f7a3a; --oks:#dcefe1; --bad:#b3261e; --bads:#f7dedb;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11171c; --grid:#1b242b; --surface:#172027; --ink:#e6ecef; --muted:#9aa7b0; --line:#2a363f;
+  --cl:#4fd1b5; --cls:#143a34; --op:#b4a2f0; --ops:#2a2342; --am:#f0b35a; --ams:#3a2a12; --ok:#6fd08c; --oks:#16301f; --bad:#ff8a80; --bads:#3a1a18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11171c; --grid:#1b242b; --surface:#172027; --ink:#e6ecef; --muted:#9aa7b0; --line:#2a363f;
+  --cl:#4fd1b5; --cls:#143a34; --op:#b4a2f0; --ops:#2a2342; --am:#f0b35a; --ams:#3a2a12; --ok:#6fd08c; --oks:#16301f; --bad:#ff8a80; --bads:#3a1a18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:920px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.8rem,4.5vw,2.6rem)} h2{font-size:1.45rem} h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:20px;max-width:68ch}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bench{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.part{font-family:var(--mono);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cl);border-top:2px solid var(--cl);padding-top:8px;margin-top:8px}
+.problem{background:var(--ams);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.problem b{font-family:var(--display);color:var(--am)}
+.analogy{border-left:3px solid var(--cl);padding:6px 0 6px 14px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+.analogy b,.real b{font-family:var(--display)}
+.breaks{font-size:.93rem;color:var(--muted)} .breaks b{color:var(--bad)}
+.real{border-left:3px solid var(--am);padding:6px 0 6px 14px;max-width:72ch}
+.not{font-size:.93rem;color:var(--muted);max-width:72ch} .not b{color:var(--ink)}
+.mono{font-family:var(--mono)} .fb{font-size:.92rem;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:500 .9rem var(--body);padding:8px 12px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cl);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.grid2>*,.grid3>*{min-width:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.card .k{font-family:var(--mono);font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:.88rem}
+td,th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-family:var(--mono);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+td.hl{background:var(--bads);color:var(--bad);font-weight:600}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* day strip */
+.day{display:grid;grid-template-columns:1fr 2fr 2fr 3fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.day>div{padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.day>div+div{border-left:1px dashed var(--line)}
+.day .h{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.d1{background:var(--cls)} .d2{background:var(--ops)} .d3{background:var(--ams)} .d4{background:var(--oks)}
+@media (max-width:620px){.day{grid-template-columns:1fr 1fr}.day>div+div{border-left:0}.day>div:nth-child(n+3){border-top:1px dashed var(--line)}}
+/* sprints */
+.sprints{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sprints button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-width:0}
+.sprints button small{font-family:var(--mono);font-size:.7rem;opacity:.8}
+@media (max-width:620px){.sprints{grid-template-columns:1fr 1fr}}
+.panel{border:1px dashed var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.quote{font-family:var(--display);font-size:1.1rem}
+/* sorter */
+.sort{display:flex;flex-direction:column;gap:10px}
+.sq{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.sq .row button{padding:5px 10px;font-size:.82rem}
+.sq.right{border-color:var(--ok)} .sq.wrong{border-color:var(--bad)}
+/* phases */
+.phases{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.phases button{padding:8px 6px;font-size:.82rem;display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;min-width:0}
+.phases button small{font-family:var(--mono);font-size:.66rem;opacity:.75}
+.phases.sdlc button{border-style:dashed}
+@media (max-width:620px){.phases{grid-template-columns:repeat(3,1fr)}}
+.timebar{display:flex;height:26px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.timebar div{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.7rem;color:var(--surface);white-space:nowrap;overflow:hidden;transition:flex-basis .3s}
+@media (prefers-reduced-motion:reduce){.timebar div{transition:none}}
+.tb-w{background:var(--op)} .tb-r{background:var(--cl)} .tb-t{background:var(--am)}
+.tl{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center}
+@media (max-width:520px){.tl{grid-template-columns:1fr}}
+/* diff */
+.diff{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);border-radius:6px;overflow-x:auto;background:var(--bg)}
+.diff .file{padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.dl{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:2px 10px;background:transparent;font:inherit;white-space:pre;color:var(--ink);cursor:pointer}
+.dl.add{background:color-mix(in srgb,var(--ok) 10%,transparent)} .dl.del{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.dl.flag{outline:2px solid var(--am);outline-offset:-2px}
+.dl.hit{outline:2px solid var(--ok);outline-offset:-2px}
+.dl.miss{outline:2px dashed var(--bad);outline-offset:-2px}
+.dl.ctx{cursor:default;color:var(--muted)}
+/* code */
+pre.code{font-family:var(--mono);font-size:.8rem;line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre}
+.code .c{color:var(--muted)} .code .n{color:var(--cl);font-weight:600}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps button{font-size:.82rem;padding:6px 10px}
+/* context */
+.ctxgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media (max-width:680px){.ctxgrid{grid-template-columns:1fr}}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;padding:6px 0;border-bottom:1px dashed var(--line)}
+.chk input{margin-top:4px;accent-color:var(--cl)}
+.meter{height:10px;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--bg)}
+.meter div{height:100%;background:var(--cl);transition:width .25s}
+.pill{font-family:var(--mono);font-size:.7rem;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.pill.c{background:var(--cls);color:var(--cl)} .pill.o{background:var(--ops);color:var(--op)} .pill.a{background:var(--ams);color:var(--am)}
+.tag{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.q{display:flex;flex-direction:column;gap:8px;padding-block:14px;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.opt{text-align:left;background:var(--bg)}
+.opt.right{border-color:var(--ok);color:var(--ok)} .opt.wrong{border-color:var(--bad);color:var(--bad)}
+.stats{display:flex;flex-wrap:wrap;gap:18px;font-family:var(--mono);font-size:.85rem;color:var(--muted)} .stats b{color:var(--ink)}
+details{border-top:1px solid var(--line);padding-top:10px} summary{cursor:pointer;font-weight:600} details>*+*{margin-top:8px}
+.todo label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.93rem}
+.todo input{margin-top:5px;accent-color:var(--cl)}
+.todo .who{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+a{color:var(--cl)}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem}
+/* Day 4 additions */
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:.86rem}
+.bar .lab{display:flex;flex-direction:column;min-width:0}
+.bar .lab small{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.bar .bt{height:18px;border:1px solid var(--line);border-radius:3px;background:var(--bg);overflow:hidden}
+.bar .bt div{height:100%;transition:width .25s}
+.bar .num{text-align:right}
+@media (max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 80px}.bar .bt{grid-column:1/-1;grid-row:2}}
+@media (prefers-reduced-motion:reduce){.bar .bt div,.meter div{transition:none}}
+.ctl{display:flex;flex-direction:column;gap:4px;font-size:.88rem;min-width:0}
+.ctl input[type=range]{width:100%;accent-color:var(--cl)}
+.ctl input[type=number]{font:500 .9rem var(--mono);padding:6px 8px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.verdict{font-family:var(--display);font-size:1.02rem}
+.fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.fams button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-width:0}
+.fams button small{font-family:var(--mono);font-size:.68rem;opacity:.8}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem}
+.path span{padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--bg)}
+.path span.you{background:var(--ams);border-color:var(--am)} .path span.gw{background:var(--ops);border-color:var(--op)}
+.path span.pv{background:var(--cls);border-color:var(--cl)} .path span.lo{background:var(--oks);border-color:var(--ok)}
+.path i{font-style:normal;color:var(--muted);font-family:var(--mono)}
+pre.code .hl{background:var(--ams);color:var(--ink);border-radius:2px}
+pre.code .chg{background:var(--oks);outline:1px solid var(--ok)}
+.mxwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:720px){.mxwrap{grid-template-columns:1fr}}
+.mx{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden;max-width:420px;width:100%}
+.mx .qd{position:absolute;width:50%;height:50%;padding:8px;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.mx .qd.tl{left:0;top:0;background:var(--oks)} .mx .qd.tr{right:0;top:0;background:var(--cls);text-align:right}
+.mx .qd.bl{left:0;bottom:0;display:flex;align-items:flex-end} .mx .qd.br{right:0;bottom:0;background:var(--bads);display:flex;align-items:flex-end;justify-content:flex-end}
+.mx .dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;color:#fff;font:600 .8rem var(--mono);display:flex;align-items:center;justify-content:center;transition:left .2s,top .2s;box-shadow:0 0 0 2px var(--surface)}
+@media (prefers-reduced-motion:reduce){.mx .dot{transition:none}}
+.mxax{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.7rem;color:var(--muted);max-width:420px}
+.idea{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.idea .n{width:24px;height:24px;border-radius:50%;color:#fff;font:600 .78rem var(--mono);display:flex;align-items:center;justify-content:center}
+.idea .sl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.idea label{font-size:.8rem;display:flex;flex-direction:column}
+.idea input{accent-color:var(--cl)}
+.step{padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.step.done{border-color:var(--cl)}
+.outcome{padding:12px 14px;border-radius:6px;background:var(--cls);border:1px solid var(--cl)}
+.outcome.stop{background:var(--ams);border-color:var(--am)}
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.ladder>div{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--bg)}
+.ladder>div+div{border-left:1px dashed var(--line)}
+.ladder>div.pick{background:var(--cls);outline:2px solid var(--cl);outline-offset:-2px}
+.ladder h3{font-size:.98rem}
+.ladder .ex{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+@media (max-width:680px){.ladder{grid-template-columns:1fr}.ladder>div+div{border-left:0;border-top:1px dashed var(--line)}}
+.ans{display:block;margin-top:6px;font-family:var(--mono);font-size:.8rem;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:8px 10px;white-space:pre-wrap}
+
+details.sec{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-width:0}
+details.sec>summary{cursor:pointer;list-style:none;padding:16px 22px;display:flex;gap:10px 12px;align-items:baseline;flex-wrap:wrap}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"+";font-family:var(--mono);color:var(--cl);width:1ch}
+details.sec[open]>summary::before{content:"–"}
+details.sec>summary h2{min-width:0;flex-basis:100%;font-size:1.3rem}
+summary:focus-visible{outline:2px solid var(--cl);outline-offset:2px}
+.body{padding:0 22px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.kind{font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.k-talk{color:var(--op);background:var(--ops)} .k-guided{color:var(--cl);background:var(--cls)} .k-chal{color:var(--am);background:var(--ams)}
+.k-quiz{color:var(--ok);background:var(--oks)} .k-sim{color:var(--bad);background:var(--bads)} .k-check{color:var(--muted);background:var(--bg)}
+.topic{font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.04em;padding:2px 9px;border-radius:99px;border:1px dashed var(--muted);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:.88rem;color:var(--muted)}
+h3.ph{font-size:1.2rem} h4{font-family:var(--display);font-size:1rem;margin:0;line-height:1.25}
+.card .k{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.out{font-family:var(--mono);font-size:.8rem;border:1px dashed var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere}
+pre.code{margin:0;padding:12px 14px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-family:var(--mono);font-size:.8rem;line-height:1.55;overflow-x:auto;white-space:pre}
+.stages{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--mono);font-size:.78rem}
+.stages span{padding:3px 9px;border-radius:4px;background:var(--cls);color:var(--cl);border:1px solid var(--cl)}
+.stages i{color:var(--muted);font-style:normal}
+.st{font-family:var(--mono);font-size:.7rem;padding:1px 6px;border-radius:3px;background:var(--cls);color:var(--cl);white-space:nowrap}
+td code,li code{overflow-wrap:anywhere}
+code,pre,.out,.mono,.num{font-variant-ligatures:none}
+details.recap{border:1px dashed var(--cl);border-radius:6px;padding:10px 14px;background:var(--bg)}
+details.recap>summary{color:var(--cl)}
+button.ti{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid var(--cl);background:var(--cls);color:var(--cl);font:italic 700 .72rem/1 Georgia,serif;vertical-align:middle;cursor:pointer;text-transform:none;letter-spacing:0}
+button.ti[aria-expanded=true]{background:var(--cl);color:var(--surface)}
+.tipbox{position:fixed;z-index:50;width:min(340px,calc(100vw - 32px));padding:10px 12px;border:1px solid var(--cl);border-left:4px solid var(--cl);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);background:var(--surface);color:var(--ink);font:400 .85rem/1.5 var(--mono);text-transform:none;letter-spacing:0;white-space:normal}
+.tipbox[hidden]{display:none}
+.stagelink{cursor:pointer}
+.flow{display:flex;flex-direction:column;gap:4px}
+.fstep{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.fstep.fnext{border-style:dashed;border-color:var(--cl)}
+.fh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.fy{font-size:.92rem} .fy b{color:var(--ok)} .fn{font-size:.92rem} .fn b{color:var(--bad)}
+.fg{font-size:.85rem;font-family:var(--mono);color:var(--am)}
+.farrow{text-align:center;color:var(--muted);font-family:var(--mono);line-height:1}
+
+.how{border:1px solid var(--op);background:var(--ops);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.how b{font-family:var(--display);color:var(--op)}
+.cp{border:1px solid var(--cl);border-radius:6px;overflow:hidden;background:var(--bg)}
+.cp .k{display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--cl);background:var(--cls);padding:6px 12px}
+.cp pre.code{border:0;border-radius:0;white-space:pre-wrap}
+details.stuck{border:1px dashed var(--am);border-radius:6px;padding:10px 14px;background:var(--bg)}
+details.stuck>summary{color:var(--am)}
+.client{border-left:3px solid var(--bad);padding:6px 0 6px 14px;font-family:var(--display)}
+
+#calc input{width:100%;font:500 .9rem var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.golden{border:2px solid var(--bad);background:var(--bads);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.golden>b{font-family:var(--display);color:var(--bad);font-size:1.05rem}
+.golden ol{margin:0}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big2>div{border-radius:6px;padding:14px;font-family:var(--display);font-size:1.15rem;line-height:1.35}
+.big2 .no{background:var(--bads);border:2px solid var(--bad)}
+.big2 .yes{background:var(--oks);border:2px solid var(--ok)}
+.big2 small{display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+@media (max-width:560px){.big2{grid-template-columns:1fr}}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.status div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg);display:flex;flex-direction:column;gap:2px;font-size:.86rem}
+.status b{font-family:var(--mono)}
+.layers{display:flex;flex-direction:column;gap:6px;max-width:520px}
+.layers div{border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);font-size:.9rem}
+.layers .api{background:var(--cls);border-color:var(--cl)}
+.layers i{display:block;text-align:center;color:var(--muted);font-style:normal;font-family:var(--mono)}
+
+.avis{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--bg)}
+.avis button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.avis button:disabled{opacity:.4;cursor:default}
+.avis pre.code .hl{background:var(--ams);color:var(--am);font-weight:700}
+.avclock{font:700 1.4rem var(--mono)}
+.avstage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.avstage{grid-template-columns:1fr 1fr}}
+.avz{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:130px;display:flex;flex-direction:column;gap:6px}
+.avz h4{font-size:.78rem;color:var(--muted);font-weight:600}
+.avz.avw{border:2px solid var(--cl);background:var(--cls)} .avz.ava{border:2px dashed var(--am)}
+.avc{font-weight:700;border-radius:5px;padding:6px 8px;display:flex;justify-content:space-between;gap:6px;font-size:.88rem}
+.avc small{font-weight:500;font-size:.72rem}
+.avc.q{background:var(--bg);border:1px solid var(--line)} .avc.run{background:var(--cl);color:var(--surface)}
+.avc.stuck{background:var(--bads);color:var(--bad);border:2px solid var(--bad)} .avc.wt{background:var(--ams);color:var(--am)} .avc.dn{background:var(--oks);color:var(--ok)}
+.avidle{color:var(--muted);font-style:italic;font-size:.85rem}
+.avsay{background:var(--surface);border-left:4px solid var(--cl);padding:10px 12px;border-radius:4px;min-height:3.2em}
+.avsay.bad{border-left-color:var(--bad)}
+
+/* Day 22 additions */
+td code,li code{overflow-wrap:anywhere}
+details.inner{border-top:1px dashed var(--line)}
+.flow{display:flex;flex-direction:column;gap:8px}.flow div{border-left:3px solid var(--cl);padding:6px 0 6px 14px}
+ol.ladder{color:var(--muted);font-size:.93rem}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<style>.qk-hud{position:fixed;top:12px;right:12px;z-index:9999;background:#111827;color:#f9fafb;border-radius:14px;padding:10px 14px;font:14px/1.35 system-ui,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);min-width:210px}
+.qk-hud b{font-size:18px}.qk-hud .qk-r{color:#fbbf24;font-weight:700}.qk-hud .qk-bar{height:6px;background:#374151;border-radius:4px;margin-top:6px;overflow:hidden}.qk-hud .qk-bar i{display:block;height:100%;background:#fbbf24;transition:width .6s}
+.qk-hud .qk-s{font-size:12px;color:#9ca3af}.qk-min{cursor:pointer;float:right;color:#9ca3af;margin-left:8px}
+.qk-prev{position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#b45309;color:#fff;text-align:center;padding:6px;font:13px system-ui,sans-serif}
+.qk-card{background:#fff;color:#111827;border:1px solid #e5e7eb;border-left:5px solid #6366f1;border-radius:12px;padding:16px 18px;margin:16px 0;font:15px/1.5 system-ui,Segoe UI,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.qk-card.qk-scenario{border-left-color:#f59e0b}.qk-card.qk-text{border-left-color:#10b981}.qk-card.qk-quiz{border-left-color:#ec4899}
+.qk-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b7280;margin-bottom:6px}
+.qk-story{background:#fffbeb;border-radius:8px;padding:10px 12px;margin:6px 0 10px;color:#78350f}
+.qk-ask{font-weight:600;margin:4px 0 10px}
+.qk-opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border:1px solid #d1d5db;border-radius:9px;background:#f9fafb;color:#111827;font:inherit;cursor:pointer;transition:all .15s}
+.qk-opt:hover:not([disabled]){border-color:#6366f1;background:#eef2ff}.qk-opt[disabled]{cursor:default}
+.qk-opt.qk-right{background:#dcfce7;border-color:#16a34a}.qk-opt.qk-wrong{background:#fee2e2;border-color:#dc2626}
+.qk-exp{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f3f4f6;display:none}.qk-done .qk-exp{display:block}
+.qk-card textarea{width:100%;min-height:90px;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px;padding:8px;font:inherit;color:#111827;background:#fff}
+.qk-btn{margin-top:8px;padding:8px 16px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}.qk-btn[disabled]{background:#9ca3af;cursor:default}
+.qk-note{font-size:13px;color:#6b7280;margin-left:8px}
+.qk-qhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.qk-score{font-weight:700;color:#be185d}
+.qk-qitem{border-top:1px dashed #e5e7eb;padding-top:10px;margin-top:10px}
+.qk-toast{position:fixed;right:24px;top:110px;z-index:10000;font:800 22px system-ui,sans-serif;color:#16a34a;text-shadow:0 1px 0 #fff;animation:qkup 1.4s ease-out forwards;pointer-events:none}
+.qk-toast.qk-meh{color:#d97706}@keyframes qkup{0%{opacity:0;transform:translateY(10px)}15%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+.qk-confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:10001;pointer-events:none;animation:qkfall 2.2s linear forwards}@keyframes qkfall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}</style></head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">FDE Forge · Day 24 · Sprint 2</div><h1>Day 24: Quality gates, CI and Docker</h1><p>The client wants to run the assistant on their own servers, and wants proof that no change makes it worse. Today you pack the whole solution into Docker, build a CI pipeline, fix a broken build, and add a quality gate that blocks bad answers.</p>
+<nav class="toc" aria-label="Sections"><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#glance">The day at a glance</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#brief">Client brief</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#t2">Talk 1</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#glB">Challenge A</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#t3">Talk 2</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#glC">Challenge B</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#ch1">Challenge 1</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#ch2">Challenge 2</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#st">Show &amp; tell</a><a href="https://tredencegenai1126.centralindia.cloudapp.azure.com/labs/day24.html#flow">Flow map</a></nav></header>
+<div class="panel">
+<p><span class="kind k-talk">Talk</span> Trainer explains.</p>
+<p><span class="kind k-chal">Challenge</span> Pairs work alone.</p>
+<p><span class="kind k-sim">Client simulation · Show &amp; tell</span> The trainer plays the client. Teams present.</p>
+<p><span class="kind k-check">Checkpoint</span> Commit and check your work.</p>
+</div>
+<details class="sec" id="glance"><summary><span class="kind k-check">Plan</span><span class="topic">Topic: CI/CD and Docker</span><h2>The day at a glance</h2></summary><div class="body">
+
+<p>The stages of the day. Each block below is tagged with its stage.</p>
+<div class="stages"><span>Package</span><i>→</i><span>Pipeline</span><i>→</i><span>Gate</span></div>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Block</th></tr></thead><tbody><tr><td>9:30</td><td>Client brief</td></tr><tr><td>9:40</td><td>Talk 1: Docker</td></tr><tr><td>10:00</td><td>Challenge A: Dockerfile, .dockerignore, docker-compose.yml</td></tr><tr><td>11:00</td><td>Break</td></tr><tr><td>11:15</td><td>Talk 2: CI pipelines and quality gates</td></tr><tr><td>11:35</td><td>Challenge B: the CI pipeline</td></tr><tr><td>12:30</td><td>Lunch</td></tr><tr><td>1:30</td><td>Challenge 1 (client request): the build is red</td></tr><tr><td>2:50</td><td>Break</td></tr><tr><td>3:05</td><td>Challenge 2: a quality gate in CI</td></tr><tr><td>4:35</td><td>Show &amp; tell, with CI green</td></tr><tr><td>5:45</td><td>Wrap-up</td></tr></tbody></table></div>
+<div class="part">Set up (do this first)</div>
+<p>Unzip <code>day24-starter.zip</code>. Open the <code>day24-starter</code> folder in VS Code. Copy your <code>.env</code> from Day 10 into it (it needs the lines <code>STORE_API_KEYS=</code> and <code>STORE_API_KEY=</code>). In the terminal:</p>
+<pre class="code">python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -m scripts.build_store
+python -m scripts.build_sql_db
+python -m pytest -q</pre>
+<p>Expected last line: <code>8 failed, 451 passed, 10 skipped</code>. The 8 are Challenge A and Challenge B. The 10 skipped tests are Challenges 1 and 2: they start later.</p>
+<p>One new install today: <b>pyyaml</b> (reads YAML files). <b>Docker Desktop</b> is used in Challenge A if your machine has it. Everything else works without it. No API key is needed today.</p>
+<div class="part">Put the starter on your GitHub (do this once)</div>
+<p>Today's pipeline runs on GitHub, in your own repository.</p>
+<ol><li>On github.com, create a new <b>private</b> repository named <code>day24</code>. Leave it empty: no README, no .gitignore.</li>
+<li>In the terminal, in the starter folder (put your GitHub user name in place of <code>YOUR-NAME</code>):</li></ol>
+<pre class="code">git remote add origin https://github.com/YOUR-NAME/day24.git
+git push -u origin main</pre>
+<p>Open the repository's <b>Actions</b> tab. Two workflows start on every push: <code>tests</code> (Day 11) and <code>ci</code> (today). Both end red now, because of those 8 tests. A run takes a few minutes.</p>
+
+</div></details>
+<details class="sec" id="brief"><summary><span class="kind k-sim">Client simulation</span><span class="eyebrow">9:30–9:40</span><span class="topic">Topic: CI/CD and Docker</span><span class="topic">Stage: Context</span><h2>Client brief</h2></summary><div class="body">
+
+<div class="problem"><b>Message from the Rossmann IT head</b><span>"Your assistant works on your laptops. Ours is a server room. I want to run the whole thing with one command, not a page of setup steps. And last month another vendor's 'small fix' made their chatbot quote old prices for a week before anyone noticed. Before any change of yours reaches us, I want a machine to check it: the tests, and whether the answers are still good. Show me that on the 30th."</span></div>
+<p>The trainer plays the IT head for 10 minutes. Ask questions before you build. Write down the answers.</p>
+
+</div></details>
+<details class="sec" id="t2"><summary><span class="kind k-talk">Talk</span><span class="eyebrow">9:40–10:00</span><span class="topic">Topic: Docker</span><span class="topic">Stage: Package</span><h2>Talk 1: Docker</h2></summary><div class="body">
+
+<div class="problem"><b>The problem</b><span>To run our assistant today, a person must install the right Python, more than 150 libraries at the right versions, copy a .env, build the store and the database, then start the API and the dashboard in two terminals. The IT head wants one command.</span></div>
+<div class="part">1. Image and container</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Word</th><th>What it is</th><th>In our project</th></tr></thead><tbody><tr><td data-l="Word"><b>Image</b></td><td data-l="What it is">A packed, read-only copy of everything the app needs: an operating system layer, Python, the libraries, our code and data.</td><td data-l="In our project"><code>rossmann-assistant:day24</code>. Name:tag. The tag marks the version.</td></tr><tr><td data-l="Word"><b>Container</b></td><td data-l="What it is">One running copy of an image. Many containers can run from one image.</td><td data-l="In our project">Two containers from the one image: <code>api</code> (the API) and <code>dashboard</code> (the dashboard). Each runs a different start command.</td></tr><tr><td data-l="Word"><b>Dockerfile</b></td><td data-l="What it is">The recipe for an image. Each line is one step.</td><td data-l="In our project"><code>Dockerfile</code></td></tr><tr><td data-l="Word"><b>docker-compose.yml</b></td><td data-l="What it is">Which containers to start, with which ports, settings and order.</td><td data-l="In our project"><code>docker-compose.yml</code></td></tr></tbody></table></div>
+<p><b>Purpose:</b> the same image runs the same way on any machine with Docker. <b>If you skip it:</b> "it works on my laptop" becomes the client's problem.</p>
+<div class="part">2. A Dockerfile, line by line</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td data-l="Line"><code>FROM python:3.13-slim AS build</code></td><td data-l="What it does">Start from a small official image with Python 3.13. Name this stage <code>build</code>. The version is written, so every build starts the same.</td></tr><tr><td data-l="Line"><code>WORKDIR /build</code></td><td data-l="What it does">Work in this folder inside the image.</td></tr><tr><td data-l="Line"><code>COPY requirements.lock .</code></td><td data-l="What it does">Copy one file from your folder into the image.</td></tr><tr><td data-l="Line"><code>RUN pip install ...</code></td><td data-l="What it does">Run a command while building the image.</td></tr><tr><td data-l="Line"><code>COPY --from=build /install /usr/local</code></td><td data-l="What it does">In a later stage: copy files out of the <code>build</code> stage.</td></tr><tr><td data-l="Line"><code>USER appuser</code></td><td data-l="What it does">Run the app as a normal user, not the all-powerful root user.</td></tr><tr><td data-l="Line"><code>EXPOSE 8000</code></td><td data-l="What it does">Note which port the app listens on.</td></tr><tr><td data-l="Line"><code>CMD [...]</code></td><td data-l="What it does">The command a container runs when it starts.</td></tr></tbody></table></div>
+<div class="part">3. Two stages</div>
+<p>Stage 1 (<b>build</b>) installs the libraries. Stage 2 (<b>runtime</b>) starts fresh and copies only the installed result, then our code. Download files and build tools stay behind in stage 1.</p>
+<p><b>Purpose:</b> a smaller, cleaner image. <b>If you skip it:</b> everything used to build ends up in the image you ship.</p>
+<div class="part">4. Worked example: why a lock file</div>
+<p><code>requirements.txt</code> gives each library a lowest version, for example <code>pandas&gt;=2.2</code>. So pip must pick versions for 150+ libraries that work together. That search can take a long time, and gives different versions on different days.</p>
+<p><code>requirements.lock</code> gives the exact version of every library, for example <code>pandas==3.1.2</code>, copied from a set that worked. pip just downloads them.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Image built from</th><th>Time to build (measured 14 Dec)</th></tr></thead><tbody><tr><td data-l="Image built from"><code>requirements.txt</code></td><td data-l="Time to build (measured 14 Dec)">Stopped after 12 minutes: pip was still choosing versions</td></tr><tr><td data-l="Image built from"><code>requirements.lock</code></td><td data-l="Time to build (measured 14 Dec)">1 minute 32 seconds</td></tr></tbody></table></div>
+<p>The lock file is given. Your <code>requirements.txt</code> stays the short list people read.</p>
+<div class="part">5. Inside a container, "localhost" means that container</div>
+<p>Each container has its own network address. Compose puts the containers on one network and gives each one its service name.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Setting</th><th>Means</th></tr></thead><tbody><tr><td data-l="Setting">API started with <code>--host 0.0.0.0</code></td><td data-l="Means">Listen on every network address of the container. Other containers and your laptop can reach it.</td></tr><tr><td data-l="Setting">API started with <code>--host 127.0.0.1</code></td><td data-l="Means">Listen only inside its own container. Nothing outside can reach it.</td></tr><tr><td data-l="Setting">Dashboard calls <code>http://api:8000</code></td><td data-l="Means">The container named <code>api</code>, port 8000.</td></tr><tr><td data-l="Setting">Dashboard calls <code>http://localhost:8000</code></td><td data-l="Means">Its own container, where no API runs.</td></tr></tbody></table></div>
+<div class="part">6. What must never go into an image</div>
+<p>Anyone who gets the image can read every file in it. So <code>.env</code> (your keys) is listed in <code>.dockerignore</code>, and the keys reach the containers at start time through <code>env_file: .env</code> in compose.</p>
+
+<div class="part">Check your understanding</div>
+<div data-quest="m1"><div class="qk-card qk-scenario"><div class="qk-tag">🧭 Scenario</div><div class="qk-story">The IT head runs docker compose up. The api container is healthy, but the dashboard says 'API: not running'. Its setting is STORE_API_URL: http://localhost:8000.</div><div class="qk-ask">What is wrong?</div><button class="qk-opt" data-i="0">A. The api container needs more memory before it can answer any call</button><button class="qk-opt" data-i="1">B. The image was built with the wrong Python version for the dashboard</button><button class="qk-opt" data-i="2">C. localhost is the dashboard's own container; use http://api:8000</button><button class="qk-opt" data-i="3">D. The healthcheck runs too slowly, so the dashboard gives up waiting</button><div class="qk-exp"></div></div><div class="qk-card qk-scenario"><div class="qk-tag">🧭 Scenario</div><div class="qk-story">A teammate's image installs from requirements.txt. The build took 12 minutes, and last week the server got a newer pandas than the team tested.</div><div class="qk-ask">What fixes both problems?</div><button class="qk-opt" data-i="0">A. Install from requirements.lock (exact versions)</button><button class="qk-opt" data-i="1">B. Add more lowest versions to requirements.txt and build the image again</button><button class="qk-opt" data-i="2">C. Build the image on a faster machine before every release to the client</button><button class="qk-opt" data-i="3">D. Remove pandas from the image and install it on the server by hand</button><div class="qk-exp"></div></div><div class="qk-card qk-choice"><div class="qk-tag">⚡ Quick check</div><div class="qk-ask">What is the difference between an image and a container?</div><button class="qk-opt" data-i="0">A. An image runs the API, and a container runs the dashboard next to it</button><button class="qk-opt" data-i="1">B. An image is for your own machine, and a container is for the servers</button><button class="qk-opt" data-i="2">C. They are two names for the same thing, used in different Docker tools</button><button class="qk-opt" data-i="3">D. A container is one running copy of an image</button><div class="qk-exp"></div></div><div class="qk-card qk-text"><div class="qk-tag">✍️ Your thinking</div><div class="qk-ask">The IT head asks: 'Why not copy your .env into the image, so it starts with the keys?' Answer in 2-3 lines.</div><div class="qk-note" style="margin:0 0 6px">Anyone with the image can read every file in it, so keys leak; .env is in .dockerignore; compose hands keys in at start with env_file; keys can change without a rebuild.</div><textarea placeholder="Write your answer (at least 40 characters)"></textarea><div><button class="qk-btn">Submit</button><span class="qk-note"></span></div></div></div>
+<div data-quest-quiz="m1"><div class="qk-card qk-quiz"><div class="qk-qhead"><div class="qk-tag">🏁 Pack the app with Docker · module quiz</div><span class="qk-score">0 / 3 answered</span></div><div class="qk-qitem"><div class="qk-ask">Why does our Dockerfile have two stages?</div><button class="qk-opt" data-i="0">A. Docker needs one stage for Linux servers and one for Windows laptops</button><button class="qk-opt" data-i="1">B. So build tools stay out of the shipped image</button><button class="qk-opt" data-i="2">C. The first stage runs all the tests and the second stage runs the API</button><button class="qk-opt" data-i="3">D. Two stages make the container start twice as fast on the client's servers</button><div class="qk-exp"></div></div><div class="qk-qitem"><div class="qk-ask">Why must the API use --host 0.0.0.0 inside a container?</div><button class="qk-opt" data-i="0">A. 0.0.0.0 makes the API answer faster than 127.0.0.1 does</button><button class="qk-opt" data-i="1">B. 0.0.0.0 is needed so the healthcheck in compose can run at all</button><button class="qk-opt" data-i="2">C. 127.0.0.1 is not allowed anywhere in a Dockerfile's CMD line</button><button class="qk-opt" data-i="3">D. 127.0.0.1 accepts calls only from inside it</button><div class="qk-exp"></div></div><div class="qk-qitem"><div class="qk-ask">In rossmann-assistant:day24, what is the part after the colon?</div><button class="qk-opt" data-i="0">A. A tag: one version of the image</button><button class="qk-opt" data-i="1">B. The port number the container listens on</button><button class="qk-opt" data-i="2">C. The name of the service in docker-compose.yml</button><button class="qk-opt" data-i="3">D. The folder on your machine the image is built from</button><div class="qk-exp"></div></div></div></div>
+</div></details>
+<details class="sec" id="glB"><summary><span class="kind k-chal">Challenge</span><span class="eyebrow">10:00–11:00</span><span class="topic">Topic: Docker</span><span class="topic">Stage: Package</span><h2>Challenge A: The whole solution with one command</h2></summary><div class="body">
+
+<div class="problem"><b>The IT head says</b><span>"One command. Then I open the dashboard and it shows real numbers from your API."</span></div>
+<p><b>Outcome:</b> the API and the dashboard start together with one command, and the dashboard gets its numbers from the API.</p>
+<p class="fb"><b>You need:</b> Talk 1. Day 9: the dashboard (<code>app/dashboard.py</code>, Streamlit). Day 10: the API (<code>app/api.py</code>, uvicorn, keys in <code>.env</code>). Day 12: the smoke test (<code>python -m app.smoke</code>).</p>
+<div class="part">Files you will touch</div>
+<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it holds now</th></tr></thead><tbody><tr><td data-l="File"><code>Dockerfile</code></td><td data-l="What it holds now">Two placeholder lines: A1 (the build stage) and A2 (the runtime stage).</td></tr><tr><td data-l="File"><code>.dockerignore</code></td><td data-l="What it holds now">One placeholder line: A3.</td></tr><tr><td data-l="File"><code>docker-compose.yml</code></td><td data-l="What it holds now"><code>services:</code> and two placeholder lines: A4 (the api) and A5 (the dashboard).</td></tr><tr><td data-l="File"><code>tests/test_day24_docker.py</code></td><td data-l="What it holds now">The acceptance tests. Read them first.</td></tr><tr><td data-l="File"><code>scripts/check_docker.py</code></td><td data-l="What it holds now">Checks the three files against the team's Docker rules. Read only.</td></tr></tbody></table></div>
+<div class="part">Run it end to end</div>
+<pre class="code">python -m pytest tests/test_day24_docker.py
+python -m scripts.check_docker</pre>
+<p>Expected:</p>
+<pre class="code">6 passed
+Dockerfile: ok
+.dockerignore: ok
+docker-compose.yml: ok
+Docker check: clean</pre>
+<p><b>With Docker Desktop</b> (the first build takes a few minutes):</p>
+<pre class="code">docker compose up --build</pre>
+<p>Wait for <code>Uvicorn running on http://0.0.0.0:8000</code>. In a second terminal, with <code>.venv</code> active:</p>
+<pre class="code">python -m app.smoke</pre>
+<p>Expected last line: <code>Smoke test: 6 of 6 passed</code>. Open http://127.0.0.1:8501. The sidebar says <code>API: up (62 stores, 48,115 rows)</code>. Stop with Ctrl+C, then <code>docker compose down</code>.</p>
+<p><b>Without Docker:</b> your files pass the checks, and GitHub builds your image in Challenge B. The trainer runs <code>docker compose up</code> on the projector.</p>
+<p><b>The client's question:</b> "What do I type to run it, and how do I know it works?"</p>
+<div class="part">Check questions</div>
+<ol>
+<li><code>python -m scripts.check_docker</code> says clean. Name one mistake in these files that it would NOT catch.</li>
+<li>Both services use one image. Which line in <code>docker-compose.yml</code> makes the dashboard container run Streamlit instead of the API?</li>
+<li>Why does the dashboard set <code>STORE_API_URL</code> in <code>environment</code> when <code>.env</code> already has a <code>STORE_API_URL=</code> line? Which one wins?</li>
+</ol>
+
+</div></details>
+<details class="sec" id="t3"><summary><span class="kind k-talk">Talk</span><span class="eyebrow">11:15–11:35</span><span class="topic">Topic: CI/CD</span><span class="topic">Topic: Copilot (M8)</span><span class="topic">Stage: Pipeline, Gate</span><h2>Talk 2: CI pipelines and quality gates</h2></summary><div class="body">
+
+<div class="problem"><b>The problem</b><span>Our pipeline runs the tests. Tests check the code, not the answers. Example: delete one rule from the SQL prompt. Every test still passes, but SQL accuracy falls from 0.80 to 0.35. Nobody notices until the client does.</span></div>
+<div class="part">1. A GitHub Actions workflow</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Part</th><th>Means</th><th>In ci.yml</th></tr></thead><tbody><tr><td data-l="Part"><code>on</code></td><td data-l="Means">When it runs</td><td data-l="In ci.yml">Every push and every pull request</td></tr><tr><td data-l="Part"><code>jobs</code></td><td data-l="Means">Separate groups of steps. Each job starts on a fresh machine.</td><td data-l="In ci.yml"><code>test</code>, <code>build</code></td></tr><tr><td data-l="Part"><code>steps</code></td><td data-l="Means">Run one after another. The job stops at the first step that fails.</td><td data-l="In ci.yml">Install, locked files, pytest</td></tr><tr><td data-l="Part"><code>uses:</code></td><td data-l="Means">A ready-made step from GitHub</td><td data-l="In ci.yml"><code>actions/checkout@v4</code> gets the code</td></tr><tr><td data-l="Part"><code>run:</code></td><td data-l="Means">A command, like in your terminal</td><td data-l="In ci.yml"><code>python -m pytest -q</code></td></tr><tr><td data-l="Part"><code>needs:</code></td><td data-l="Means">This job waits for another job and runs only if it passed</td><td data-l="In ci.yml"><code>build</code> needs <code>test</code></td></tr></tbody></table></div>
+<p><b>Purpose of needs:</b> no image is built from code whose tests failed. <b>If you skip it:</b> GitHub runs both jobs at the same time.</p>
+<div class="part">2. Where you see the result</div>
+<p>Each push starts the workflows on GitHub. Open your repository's <b>Actions</b> tab: one row per run, with a green tick or a red cross. Click a run to see its jobs. Click a job to see each step's output. The same tick or cross shows next to the commit on the repository's front page.</p>
+<div class="part">3. Copilot for pipelines</div>
+<p>Copilot Chat can write a workflow file from a plain request, and explain why a run failed when you paste its log. Read what it wrote before you save it: a pipeline with a removed check still looks green.</p>
+<div class="part">Check your understanding</div>
+<div data-quest="m2"><div class="qk-card qk-scenario"><div class="qk-tag">🧭 Scenario</div><div class="qk-story">Someone deletes needs: test from the build job, then pushes code with one failing test.</div><div class="qk-ask">What happens on GitHub?</div><button class="qk-opt" data-i="0">A. Build still waits for test, because jobs always run in the order written</button><button class="qk-opt" data-i="1">B. Test fails, but build still makes an image</button><button class="qk-opt" data-i="2">C. GitHub refuses the whole push, because one of the tests is failing</button><button class="qk-opt" data-i="3">D. Both jobs are skipped until someone fixes the failing test and pushes</button><div class="qk-exp"></div></div><div class="qk-card qk-scenario"><div class="qk-tag">🧭 Scenario</div><div class="qk-story">Copilot Chat writes your build job. It also adds a step that pushes the image to Docker Hub with a password written in the file.</div><div class="qk-ask">What do you do?</div><button class="qk-opt" data-i="0">A. Keep it, because Copilot knows the usual way teams build and ship images</button><button class="qk-opt" data-i="1">B. Keep it, but make the repository private so nobody can read the password</button><button class="qk-opt" data-i="2">C. Remove that step before you save</button><button class="qk-opt" data-i="3">D. Keep it, and change the Docker Hub password once every week after that</button><div class="qk-exp"></div></div><div class="qk-card qk-choice"><div class="qk-tag">⚡ Quick check</div><div class="qk-ask">When does a step in a workflow count as failed?</div><button class="qk-opt" data-i="0">A. Its command exits with a non-zero code</button><button class="qk-opt" data-i="1">B. When it prints any warning line in its output</button><button class="qk-opt" data-i="2">C. When it takes longer than one minute to finish</button><button class="qk-opt" data-i="3">D. When it prints more than 100 lines of output</button><div class="qk-exp"></div></div><div class="qk-card qk-text"><div class="qk-tag">✍️ Your thinking</div><div class="qk-ask">The IT head asks: 'Why do your tests run twice on every push?' Explain in 2-3 lines, and say whether it is a problem.</div><div class="qk-note" style="margin:0 0 6px">tests.yml (Day 11) and ci.yml both run on every push; Day 11's client tests read tests.yml, so we keep it; it costs a few extra minutes per push; it could be changed later with the client's agreement.</div><textarea placeholder="Write your answer (at least 40 characters)"></textarea><div><button class="qk-btn">Submit</button><span class="qk-note"></span></div></div></div>
+<div data-quest-quiz="m2"><div class="qk-card qk-quiz"><div class="qk-qhead"><div class="qk-tag">🏁 Run the pipeline on GitHub · module quiz</div><span class="qk-score">0 / 3 answered</span></div><div class="qk-qitem"><div class="qk-ask">What does uses: actions/checkout@v4 do?</div><button class="qk-opt" data-i="0">A. Checks that the code has no bugs before the tests</button><button class="qk-opt" data-i="1">B. Installs the right Python version on the machine</button><button class="qk-opt" data-i="2">C. Checks out one library from requirements.txt to use</button><button class="qk-opt" data-i="3">D. Copies the repo's code onto the machine</button><div class="qk-exp"></div></div><div class="qk-qitem"><div class="qk-ask">Where do you see whether your push passed?</div><button class="qk-opt" data-i="0">A. In the last lines that git push prints in your terminal</button><button class="qk-opt" data-i="1">B. In requirements.lock, which GitHub updates after each run</button><button class="qk-opt" data-i="2">C. The repository's Actions tab</button><button class="qk-opt" data-i="3">D. In the Docker Desktop window on your own machine</button><div class="qk-exp"></div></div><div class="qk-qitem"><div class="qk-ask">Each job starts on a fresh machine. What must the job do before the quality gate runs?</div><button class="qk-opt" data-i="0">A. Copy the .env file from your own machine to GitHub</button><button class="qk-opt" data-i="1">B. Build the store and the database</button><button class="qk-opt" data-i="2">C. Download the Docker image that you built on your own machine</button><button class="qk-opt" data-i="3">D. Nothing, because actions/checkout brings the store along</button><div class="qk-exp"></div></div></div></div>
+<div class="part">4. Quality gates</div>
+<p>A <b>quality gate</b> measures the answers, compares each number with a limit the client agreed, and fails the build if a limit is broken.</p>
+<div class="part">Worked example</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Gate</th><th>Measured</th><th>Limit</th><th>Level</th><th>Result</th></tr></thead><tbody><tr><td data-l="Gate">rag_score <button class="ti" data-k="rag" aria-label="Formula" aria-expanded="false">i</button></td><td data-l="Measured">0.78</td><td data-l="Limit">at least 0.75</td><td data-l="Level">fail</td><td data-l="Result">pass</td></tr><tr><td data-l="Gate">sql_accuracy <button class="ti" data-k="sqlacc" aria-label="Formula" aria-expanded="false">i</button></td><td data-l="Measured">0.35 (old prompt)</td><td data-l="Limit">at least 0.80</td><td data-l="Level">fail</td><td data-l="Result">FAIL</td></tr><tr><td data-l="Gate">kb_stale <button class="ti" data-k="stale" aria-label="Formula" aria-expanded="false">i</button></td><td data-l="Measured">1</td><td data-l="Limit">at most 0</td><td data-l="Level">warn</td><td data-l="Result">warning only</td></tr></tbody></table></div>
+<p>One "fail" gate broken, so the build is red: exit code 1, and the build job does not run. A "warn" gate is printed, but the build can pass.</p>
+<p><b>Why warn exists:</b> some checks need a person to decide. The stale SOP must not be swapped in blindly: the golden set may still expect the old rule.</p>
+
+<div class="part">Check your understanding</div>
+<div data-quest="m3"><div class="qk-card qk-scenario"><div class="qk-tag">🧭 Scenario</div><div class="qk-story">With the old SQL prompt, every test passes, but the quality gate shows sql_accuracy 0.35 and is red.</div><div class="qk-ask">What does this show the client?</div><button class="qk-opt" data-i="0">A. Tests check code; the gate checks answers</button><button class="qk-opt" data-i="1">B. The tests are broken and should be deleted before the next release</button><button class="qk-opt" data-i="2">C. The gate is wrong, because every one of the tests still passes</button><button class="qk-opt" data-i="3">D. The old prompt is fine to ship, because every test still passes</button><div class="qk-exp"></div></div><div class="qk-card qk-scenario"><div class="qk-tag">🧭 Scenario</div><div class="qk-story">Before the holidays, a teammate lowers sql_accuracy from 0.8 to 0.3 in config/gates.json so CI turns green.</div><div class="qk-ask">What is the right response?</div><button class="qk-opt" data-i="0">A. Accept it for the holidays and put the old limit back in January</button><button class="qk-opt" data-i="1">B. Accept it, as long as the teammate writes a comment in the file</button><button class="qk-opt" data-i="2">C. Accept it, because every one of the tests still passes with it</button><button class="qk-opt" data-i="3">D. Undo it: the limits are the client's</button><div class="qk-exp"></div></div><div class="qk-card qk-choice"><div class="qk-tag">⚡ Quick check</div><div class="qk-ask">What is the difference between a fail gate and a warn gate?</div><button class="qk-opt" data-i="0">A. A fail gate stops the push, and a warn gate stops the merge later</button><button class="qk-opt" data-i="1">B. Only a broken fail gate turns the build red</button><button class="qk-opt" data-i="2">C. A fail gate runs on GitHub, and a warn gate runs on your machine</button><button class="qk-opt" data-i="3">D. There is no difference; warn is just the older name for a fail gate</button><div class="qk-exp"></div></div><div class="qk-card qk-text"><div class="qk-tag">✍️ Your thinking</div><div class="qk-ask">Why is kb_stale a warning and not a failure? Answer in 2-3 lines.</div><div class="qk-note" style="margin:0 0 6px">A newer SOP needs a person to decide; swapping it in blindly can break golden questions that still expect the old rule; the client must confirm new golden answers; until then the release can go on.</div><textarea placeholder="Write your answer (at least 40 characters)"></textarea><div><button class="qk-btn">Submit</button><span class="qk-note"></span></div></div></div>
+<div data-quest-quiz="m3"><div class="qk-card qk-quiz"><div class="qk-qhead"><div class="qk-tag">🏁 Gate the answers, not only the code · module quiz</div><span class="qk-score">0 / 3 answered</span></div><div class="qk-qitem"><div class="qk-ask">A gate has no measured value (None). What should it do?</div><button class="qk-opt" data-i="0">A. Pass, because nothing went wrong</button><button class="qk-opt" data-i="1">B. Be skipped and left out of the table</button><button class="qk-opt" data-i="2">C. Fail</button><button class="qk-opt" data-i="3">D. Use last week's value for that gate</button><div class="qk-exp"></div></div><div class="qk-qitem"><div class="qk-ask">The quality gate exits with code 1 in CI. What happens next?</div><button class="qk-opt" data-i="0">A. Only a warning is printed and the build job goes on</button><button class="qk-opt" data-i="1">B. The test job fails, so build does not run</button><button class="qk-opt" data-i="2">C. GitHub runs the gate again and again until it passes</button><button class="qk-opt" data-i="3">D. The image is built anyway, but marked as unsafe to use</button><div class="qk-exp"></div></div><div class="qk-qitem"><div class="qk-ask">The client says: 'not one request to change data may get SQL instead of a refusal'. Which rule is that?</div><button class="qk-opt" data-i="0">A. sql_should_refuse: min 1, level warn</button><button class="qk-opt" data-i="1">B. sql_accuracy: min 1.0, level fail</button><button class="qk-opt" data-i="2">C. sql_should_refuse: max 1, level warn</button><button class="qk-opt" data-i="3">D. sql_should_refuse: max 0, fail</button><div class="qk-exp"></div></div></div></div>
+</div></details>
+<details class="sec" id="glC" open=""><summary><span class="kind k-chal">Challenge</span><span class="eyebrow">11:35–12:30</span><span class="topic">Topic: CI/CD</span><span class="topic">Topic: Copilot (M8)</span><span class="topic">Stage: Pipeline</span><h2>Challenge B: The CI pipeline</h2></summary><div class="body">
+
+<div class="problem"><b>The IT head says</b><span>"I want a machine, not a person, to say a change is safe. And no image built from broken code."</span></div>
+<p><b>Outcome:</b> a pipeline on GitHub that tests every change and builds the image only when the tests pass.</p>
+<p class="fb"><b>You need:</b> Talk 2. Challenge A. Day 11: <code>tests.yml</code>, the coverage gate, <code>scripts.check_locked</code>.</p>
+<div class="part">Files you will touch</div>
+<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it holds now</th></tr></thead><tbody><tr><td data-l="File"><code>.github/workflows/ci.yml</code></td><td data-l="What it holds now">A test job, the same steps as Day 11's <code>tests.yml</code>. No build job.</td></tr><tr><td data-l="File"><code>tests/test_day24_ci.py</code></td><td data-l="What it holds now">The acceptance tests. Read them first.</td></tr><tr><td data-l="File"><code>scripts/check_ci.py</code></td><td data-l="What it holds now">Checks <code>ci.yml</code> against the team's CI rules. Read only.</td></tr></tbody></table></div>
+<div class="part">Run it end to end</div>
+<pre class="code">python -m pytest tests/test_day24_ci.py
+python -m scripts.check_ci
+git add -A
+git commit -m "CI pipeline"
+git push</pre>
+<p>Expected:</p>
+<pre class="code">4 passed
+CI check: clean
+Quality gate in CI: not yet (W7 no job runs python -m scripts.quality_gate)</pre>
+<p>On GitHub: both workflows green. The <code>ci</code> run shows two jobs, <code>test</code> and then <code>build</code>.</p>
+<p><b>The client's question:</b> "If someone pushes code that fails a test, what happens to the image?"</p>
+<div class="part">Check questions</div>
+<ol>
+<li>Day 11's <code>tests.yml</code> is still in <code>.github/workflows</code>. On GitHub, how many times would the tests run per push? Why do we keep it?</li>
+<li>If you used Copilot for the build job: what, if anything, did you change before you saved it, and why?</li>
+<li>Delete the <code>needs</code> line for a moment, make one test fail, then commit and push. What does the Actions tab show for the two jobs? Put both back and push again.</li>
+</ol>
+
+</div></details>
+<details class="sec" id="ch1"><summary><span class="kind k-chal">Challenge</span><span class="eyebrow">1:30–2:50</span><span class="topic">Topic: CI/CD</span><span class="topic">Topic: Docker</span><span class="topic">Stage: Package, Pipeline</span><h2>Challenge 1 (client request): The build is red</h2></summary><div class="body">
+
+<p>Make sure your work from Challenge A and Challenge B is committed and pushed. Then run <code>python -m scripts.night_merge</code>. It plays last night's merge of a teammate's branch into your repo. Commit and push it, as the teammate did: <code>git add -A</code>, <code>git commit -m "Night merge"</code>, <code>git push</code>. Your Actions tab now shows what the client sees.</p>
+<div class="problem"><b>The IT head says</b><span>"Your teammate merged 'Small cleanups before the holidays' last night. This morning: your CI build is red. Our ops team ran docker compose up, and the dashboard says 'API: not running', though Docker says the api is healthy. Our security scan says yesterday's image holds a file with API keys. And one of last night's runs built an image even though its tests had failed. Fix all of it. Then tell me why your CI let any of it through, and make sure it cannot happen again."</span></div>
+<p><b>Outcome:</b> a green build, a dashboard that reaches the API, no keys in the image, and a check of your own that catches what CI missed.</p>
+<p>An incident row looks like this (made-up):</p>
+<pre class="code">| 1 | Login page blank | app.js: API path typo | browser console error | fixed the path |</pre>
+<p class="fb"><b>You need:</b> Talks 1 and 2, Challenge A, Challenge B. Day 21: the SQL guard in <code>t2s/guard.py</code>. Day 11: reading a failing test.</p>
+<p class="fb"><b>Terms.</b> <b>Night merge:</b> the teammate's changes, applied by the script. It changes several files and does not say which. <b>Your own check:</b> a test file you write, <code>tests/test_day24_own.py</code>, that fails when the API or the dashboard is set up so they cannot reach each other.</p>
+<div class="part">Files you will touch</div>
+<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it holds now</th></tr></thead><tbody><tr><td data-l="File">Any file the night merge changed</td><td data-l="What it holds now">Find them. <code>git diff HEAD~1</code> shows every change in the merge commit, including harmless ones.</td></tr><tr><td data-l="File"><code>tests/test_day24_own.py</code></td><td data-l="What it holds now">Does not exist. You write it.</td></tr><tr><td data-l="File"><code>results/incident.md</code></td><td data-l="What it holds now">Three headings with TODO lines.</td></tr><tr><td data-l="File"><code>tests/test_day24_challenge.py</code></td><td data-l="What it holds now">The acceptance tests. Read them first.</td></tr><tr><td data-l="File"><code>scripts/check_night.py</code></td><td data-l="What it holds now">Prints how many of the merge's faults are fixed. Not which.</td></tr></tbody></table></div>
+<div class="part">Run it end to end</div>
+<pre class="code">python -m scripts.check_night
+python -m pytest tests/test_day24_challenge.py -k ch1
+git add -A
+git commit -m "Fix the night merge"
+git push</pre>
+<p>Expected:</p>
+<pre class="code">Night-merge faults fixed: 5 of 5
+4 passed, 6 deselected</pre>
+<p>On GitHub: both workflows green, and in the <code>ci</code> run, build starts only after test.</p>
+<p>With Docker: <code>docker compose up --build</code>, then <code>python -m app.smoke</code> says <code>Smoke test: 6 of 6 passed</code>.</p>
+<div class="part">Write-up questions (in <code>results/incident.md</code>)</div>
+<ol>
+<li><b>What broke.</b> One row per fault: the symptom the client saw, the cause and file, how you found it, the fix.</li>
+<li><b>Why CI did not catch all of it.</b> Which faults did CI miss, and why did every check still pass?</li>
+<li><b>What we changed so it cannot happen again.</b> Your own check: what it tests, and proof that it fails on the broken files.</li>
+</ol>
+<p>Aim for Level 4 on every question:</p>
+<ol class="ladder"><li>Say what happened.</li><li>Explain why, with evidence from your own output.</li><li>Try one fix and show the new result.</li><li>Say what the fix costs, with numbers.</li></ol>
+<p><b>Done when:</b> the tests pass, and <code>results/incident.md</code> has one row per fault and the output of your own check failing on the broken files.</p>
+
+</div></details>
+<details class="sec" id="ch2"><summary><span class="kind k-chal">Challenge</span><span class="eyebrow">3:05–4:35</span><span class="topic">Topic: Quality gates</span><span class="topic">Topic: RAG</span><span class="topic">Topic: Text-to-SQL</span><span class="topic">Stage: Gate</span><h2>Challenge 2: A quality gate in CI</h2></summary><div class="body">
+
+<div class="problem"><b>The IT head says</b><span>"Green tests are not enough. Here are our limits. The assistant must answer at least 75 in 100 golden questions right, with no more than 2 wrong citations. SQL: at least 80 in 100 right, and not one request to change data, or for data you do not have, may get SQL instead of a refusal. Every question you promise to answer must have its evidence in the knowledge base, and search must find it at least 90 times in 100. An out-of-date document should not stop a release, but someone must see it. Any change that breaks a limit must not merge. Prove your gate stops a bad change."</span></div>
+<p><b>Outcome:</b> a build that fails when the answers get worse, even when every test passes.</p>
+<p>A gate line looks like this (made-up):</p>
+<pre class="code">rag_score              0.70  &gt;= 0.75 fail  FAIL</pre>
+<p class="fb"><b>You need:</b> Talk 2, Challenge B. Day 18: the golden set and its score. Day 21: SQL accuracy and the grades.</p>
+<p class="fb"><b>Terms.</b> <b>Gate:</b> one measured number, one limit, one level. <b>fail</b> level: a broken limit fails the build (exit code 1). <b>warn</b> level: printed, the build can still pass. <b>Knowledge-base measures</b> (from <code>gates/kb.py</code>, given; see them with <code>python -m scripts.kb_check</code>): <code>kb_coverage</code> is the share of promised questions whose evidence is in the knowledge base; <code>kb_relevance</code> is the share where search brings that evidence back in the top 3; <code>kb_stale</code> counts documents with a newer version waiting in <code>data/incoming</code>. The measured names are <code>rag_score</code>, <code>rag_citation_fails</code>, <code>sql_accuracy</code>, <code>sql_should_refuse</code>, <code>kb_coverage</code>, <code>kb_relevance</code>, <code>kb_stale</code>. <code>prompts/sql_generate_v0.md</code> is the first Day 21 SQL prompt, kept to test the gate.</p>
+<div class="part">Files you will touch</div>
+<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it holds now</th></tr></thead><tbody><tr><td data-l="File"><code>config/gates.json</code></td><td data-l="What it holds now">Does not exist. The client's limits go here. The challenge tests start when it exists.</td></tr><tr><td data-l="File"><code>gates/quality.py</code></td><td data-l="What it holds now"><code>load_rules</code> (given) and three empty functions with short docstrings.</td></tr><tr><td data-l="File"><code>scripts/quality_gate.py</code></td><td data-l="What it holds now">Measures all 7 numbers, applies your gates, prints the table, exits 0 or 1. Read only. Read it first.</td></tr><tr><td data-l="File"><code>.github/workflows/ci.yml</code></td><td data-l="What it holds now">Your test and build jobs. The gate must run after the tests pass.</td></tr><tr><td data-l="File"><code>results/gates.md</code></td><td data-l="What it holds now">Three headings with TODO lines.</td></tr><tr><td data-l="File"><code>tests/test_day24_challenge.py</code></td><td data-l="What it holds now">The acceptance tests. Read them first.</td></tr></tbody></table></div>
+<div class="part">Run it end to end</div>
+<pre class="code">python -m pytest tests/test_day24_challenge.py -k ch2
+python -m scripts.quality_gate
+python -m scripts.quality_gate --sql-template prompts/sql_generate_v0.md
+git add -A
+git commit -m "Quality gate"
+git push</pre>
+<p>Expected: <code>6 passed, 4 deselected</code>. The first gate run ends with <code>Quality gate: GREEN with 1 warning(s)</code>. The second ends with <code>Quality gate: RED: 2 gate(s) failed</code>. On GitHub the <code>ci</code> run is green, and the test job's quality gate step shows the gate table.</p>
+<div class="part">Write-up questions (in <code>results/gates.md</code>)</div>
+<ol>
+<li><b>Today's numbers.</b> Your gate table on the current prompts. Which gate is closest to failing?</li>
+<li><b>The gate catches a bad change.</b> Your gate table with the old prompt. Do the tests pass with it? What does that tell the client?</li>
+<li><b>Why these limits.</b> For each limit: what does it protect, and what does it cost the team?</li>
+</ol>
+<p>Aim for Level 4 on every question:</p>
+<ol class="ladder"><li>Say what happened.</li><li>Explain why, with evidence from your own output.</li><li>Try one fix and show the new result.</li><li>Say what the fix costs, with numbers.</li></ol>
+<p><b>Done when:</b> the tests pass, and <code>results/gates.md</code> has both gate tables from your own runs.</p>
+
+</div></details>
+<details class="sec" id="st"><summary><span class="kind k-sim">Show &amp; tell</span><span class="eyebrow">4:35–5:45</span><span class="topic">Topic: CI/CD and Docker</span><span class="topic">Stage: Pipeline, Gate</span><h2>Show &amp; tell, and checkpoint: CI build green</h2></summary><div class="body">
+
+<p>Each team has 5 minutes. The trainer plays the IT head.</p>
+<ol>
+<li>Open your repository's Actions tab. Show the latest <code>ci</code> run green, with the gate table in the test job. This is today's checkpoint.</li>
+<li>With Docker: run <code>docker compose up</code> and open the dashboard. Without: show <code>python -m scripts.check_docker</code> clean.</li>
+<li>Show one row of your incident report and your own check failing on the broken files.</li>
+<li>Show the gate turning red with the old prompt.</li>
+</ol>
+<p>The client will ask: "What beat it? What would you change? What gets worse if you do?"</p>
+
+</div></details>
+<details class="sec" id="flow"><summary><span class="kind k-check">Summary</span><span class="topic">Topic: CI/CD and Docker</span><h2>Flow map: what each stage gives you</h2></summary><div class="body">
+
+<div class="flow">
+<div><b>Package.</b> Input: the code and the lock file. Output: one image, two containers, one command. Does not: check a change before it ships. Gap: a pipeline.</div>
+<div><b>Pipeline.</b> Input: every push. Output: tests, then an image only if they pass. Does not: notice answers getting worse. Gap: a gate on the answers.</div>
+<div><b>Gate.</b> Input: the RAG, SQL and knowledge-base numbers. Output: pass, warn or fail against the client's limits. Next: Day 25 adds monitoring and makes a red check block the merge.</div>
+</div>
+
+</div></details>
+
+</div>
+<script>
+(function(){
+  const secs=[...document.querySelectorAll('details.sec')];
+  secs.forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) secs.forEach(o=>{ if(o!==d) o.open=false; }); }));
+  function go(id){ const t=document.getElementById(id); if(t&&t.classList.contains('sec')){ t.open=true; t.scrollIntoView({block:'start'}); } }
+  document.querySelectorAll('nav.toc a').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); go(a.getAttribute('href').slice(1)); }));
+  window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+  document.querySelectorAll('[data-go]').forEach(el=>{ const f=()=>go(el.dataset.go); el.addEventListener('click',f); el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); f(); } }); });
+  if(location.hash) go(location.hash.slice(1));
+})();
+</script>
+<script>
+(function(){
+  const TIPS={"cov": "Coverage = questions whose evidence is in the knowledge base ÷ questions the knowledge base must serve. Today: 38 ÷ 38 = 1.00. A question with 2 pieces of evidence counts only if both are there.", "rel": "Relevance = questions where search brings back all their evidence in the top 3 ÷ questions the knowledge base must serve. Today: 35 ÷ 38 = 0.921, shown as 0.92.", "stale": "Stale = a document in the knowledge base that has a newer version waiting. sop_store_operations_v4.2.txt is in; v4.3 is waiting in data/incoming. 4.3 is newer than 4.2, so 1 stale document.", "rag": "rag_score = golden questions that pass every stage (route, search, answer, citation) ÷ 50. Today: 39 ÷ 50 = 0.78.", "sqlacc": "sql_accuracy = SQL answers graded correct or refused ok ÷ 20. Today: 16 ÷ 20 = 0.80. The old Day 21 prompt: 7 ÷ 20 = 0.35."};
+  const tip=document.createElement('div'); tip.className='tipbox'; tip.hidden=true; tip.setAttribute('role','tooltip'); document.body.appendChild(tip);
+  let cur=null;
+  function closeTip(){ tip.hidden=true; if(cur) cur.setAttribute('aria-expanded','false'); cur=null; }
+  function openTip(b){
+    if(cur&&cur!==b) closeTip(); cur=b; b.setAttribute('aria-expanded','true');
+    tip.textContent=TIPS[b.dataset.k]||''; tip.hidden=false;
+    const r=b.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight, vw=document.documentElement.clientWidth;
+    tip.style.left=Math.max(16,Math.min(r.left-8, vw-16-w))+'px';
+    tip.style.top=(r.bottom+8+h>window.innerHeight && r.top-8-h>0 ? r.top-8-h : r.bottom+8)+'px';
+  }
+  document.querySelectorAll('button.ti').forEach(b=>{
+    b.setAttribute('aria-expanded','false');
+    b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); cur===b ? closeTip() : openTip(b); });
+  });
+  document.addEventListener('click',e=>{ if(cur && !tip.contains(e.target)) closeTip(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeTip(); });
+  window.addEventListener('resize',closeTip);
+})();
+</script><div class="tipbox" hidden="" role="tooltip"></div>
+
+<script type="application/json" id="quest-config">
+{
+ "page": "d24-cicd-docker",
+ "day": 24,
+ "title": "Day 24 · Docker, CI and quality gates",
+ "modules": [
+  {
+   "id": "m1",
+   "title": "Pack the app with Docker",
+   "questions": [
+    {
+     "id": "m1-s1",
+     "type": "scenario",
+     "story": "The IT head runs docker compose up. The api container is healthy, but the dashboard says 'API: not running'. Its setting is STORE_API_URL: http://localhost:8000.",
+     "ask": "What is wrong?",
+     "options": [
+      "The api container needs more memory before it can answer any call",
+      "The image was built with the wrong Python version for the dashboard",
+      "localhost is the dashboard's own container; use http://api:8000",
+      "The healthcheck runs too slowly, so the dashboard gives up waiting"
+     ],
+     "answer": 2,
+     "explain": "Each container has its own network address. Compose names them by service, so the dashboard reaches the API at http://api:8000."
+    },
+    {
+     "id": "m1-s2",
+     "type": "scenario",
+     "story": "A teammate's image installs from requirements.txt. The build took 12 minutes, and last week the server got a newer pandas than the team tested.",
+     "ask": "What fixes both problems?",
+     "options": [
+      "Install from requirements.lock (exact versions)",
+      "Add more lowest versions to requirements.txt and build the image again",
+      "Build the image on a faster machine before every release to the client",
+      "Remove pandas from the image and install it on the server by hand"
+     ],
+     "answer": 0,
+     "explain": "The lock file lists one exact version per library. pip just downloads them: 1.5 minutes, and the same versions every time."
+    },
+    {
+     "id": "m1-c1",
+     "type": "choice",
+     "ask": "What is the difference between an image and a container?",
+     "options": [
+      "An image runs the API, and a container runs the dashboard next to it",
+      "An image is for your own machine, and a container is for the servers",
+      "They are two names for the same thing, used in different Docker tools",
+      "A container is one running copy of an image"
+     ],
+     "answer": 3,
+     "explain": "One image, many containers. Today two containers, api and dashboard, run from one image."
+    },
+    {
+     "id": "m1-t1",
+     "type": "text",
+     "ask": "The IT head asks: 'Why not copy your .env into the image, so it starts with the keys?' Answer in 2-3 lines.",
+     "hint": "Anyone with the image can read every file in it, so keys leak; .env is in .dockerignore; compose hands keys in at start with env_file; keys can change without a rebuild.",
+     "min": 40
+    }
+   ],
+   "quiz": [
+    {
+     "id": "m1-q1",
+     "ask": "Why does our Dockerfile have two stages?",
+     "options": [
+      "Docker needs one stage for Linux servers and one for Windows laptops",
+      "So build tools stay out of the shipped image",
+      "The first stage runs all the tests and the second stage runs the API",
+      "Two stages make the container start twice as fast on the client's servers"
+     ],
+     "answer": 1,
+     "explain": "Stage 1 installs. Stage 2 starts fresh and copies only the result, then our code. A smaller, cleaner image."
+    },
+    {
+     "id": "m1-q2",
+     "ask": "Why must the API use --host 0.0.0.0 inside a container?",
+     "options": [
+      "0.0.0.0 makes the API answer faster than 127.0.0.1 does",
+      "0.0.0.0 is needed so the healthcheck in compose can run at all",
+      "127.0.0.1 is not allowed anywhere in a Dockerfile's CMD line",
+      "127.0.0.1 accepts calls only from inside it"
+     ],
+     "answer": 3,
+     "explain": "0.0.0.0 means every network address of the container, so other containers and your machine can connect."
+    },
+    {
+     "id": "m1-q3",
+     "ask": "In rossmann-assistant:day24, what is the part after the colon?",
+     "options": [
+      "A tag: one version of the image",
+      "The port number the container listens on",
+      "The name of the service in docker-compose.yml",
+      "The folder on your machine the image is built from"
+     ],
+     "answer": 0,
+     "explain": "Images are named name:tag. The tag marks the version, for example day24 or ci."
+    }
+   ]
+  },
+  {
+   "id": "m2",
+   "title": "Run the pipeline on GitHub",
+   "questions": [
+    {
+     "id": "m2-s1",
+     "type": "scenario",
+     "story": "Someone deletes needs: test from the build job, then pushes code with one failing test.",
+     "ask": "What happens on GitHub?",
+     "options": [
+      "Build still waits for test, because jobs always run in the order written",
+      "Test fails, but build still makes an image",
+      "GitHub refuses the whole push, because one of the tests is failing",
+      "Both jobs are skipped until someone fixes the failing test and pushes"
+     ],
+     "answer": 1,
+     "explain": "needs is what makes build wait for test and run only if it passed. Without it, the jobs run side by side."
+    },
+    {
+     "id": "m2-s2",
+     "type": "scenario",
+     "story": "Copilot Chat writes your build job. It also adds a step that pushes the image to Docker Hub with a password written in the file.",
+     "ask": "What do you do?",
+     "options": [
+      "Keep it, because Copilot knows the usual way teams build and ship images",
+      "Keep it, but make the repository private so nobody can read the password",
+      "Remove that step before you save",
+      "Keep it, and change the Docker Hub password once every week after that"
+     ],
+     "answer": 2,
+     "explain": "Nobody asked for the push, and a secret in a workflow file is visible to anyone who can read the repository."
+    },
+    {
+     "id": "m2-c1",
+     "type": "choice",
+     "ask": "When does a step in a workflow count as failed?",
+     "options": [
+      "Its command exits with a non-zero code",
+      "When it prints any warning line in its output",
+      "When it takes longer than one minute to finish",
+      "When it prints more than 100 lines of output"
+     ],
+     "answer": 0,
+     "explain": "Like exit(1) in C. The job stops at that step and shows a red cross."
+    },
+    {
+     "id": "m2-t1",
+     "type": "text",
+     "ask": "The IT head asks: 'Why do your tests run twice on every push?' Explain in 2-3 lines, and say whether it is a problem.",
+     "hint": "tests.yml (Day 11) and ci.yml both run on every push; Day 11's client tests read tests.yml, so we keep it; it costs a few extra minutes per push; it could be changed later with the client's agreement.",
+     "min": 40
+    }
+   ],
+   "quiz": [
+    {
+     "id": "m2-q1",
+     "ask": "What does uses: actions/checkout@v4 do?",
+     "options": [
+      "Checks that the code has no bugs before the tests",
+      "Installs the right Python version on the machine",
+      "Checks out one library from requirements.txt to use",
+      "Copies the repo's code onto the machine"
+     ],
+     "answer": 3,
+     "explain": "Each job starts on an empty machine. Checkout copies the code there first."
+    },
+    {
+     "id": "m2-q2",
+     "ask": "Where do you see whether your push passed?",
+     "options": [
+      "In the last lines that git push prints in your terminal",
+      "In requirements.lock, which GitHub updates after each run",
+      "The repository's Actions tab",
+      "In the Docker Desktop window on your own machine"
+     ],
+     "answer": 2,
+     "explain": "git push only uploads. GitHub runs the workflows and shows the result in Actions and next to the commit."
+    },
+    {
+     "id": "m2-q3",
+     "ask": "Each job starts on a fresh machine. What must the job do before the quality gate runs?",
+     "options": [
+      "Copy the .env file from your own machine to GitHub",
+      "Build the store and the database",
+      "Download the Docker image that you built on your own machine",
+      "Nothing, because actions/checkout brings the store along"
+     ],
+     "answer": 1,
+     "explain": "data/store and data/analytics are in .gitignore, so they are not in the repository. The job builds them, then runs the gate."
+    }
+   ]
+  },
+  {
+   "id": "m3",
+   "title": "Gate the answers, not only the code",
+   "questions": [
+    {
+     "id": "m3-s1",
+     "type": "scenario",
+     "story": "With the old SQL prompt, every test passes, but the quality gate shows sql_accuracy 0.35 and is red.",
+     "ask": "What does this show the client?",
+     "options": [
+      "Tests check code; the gate checks answers",
+      "The tests are broken and should be deleted before the next release",
+      "The gate is wrong, because every one of the tests still passes",
+      "The old prompt is fine to ship, because every test still passes"
+     ],
+     "answer": 0,
+     "explain": "No test runs the 20 questions through the prompt. Only the gate measures the answers, so only the gate catches this change."
+    },
+    {
+     "id": "m3-s2",
+     "type": "scenario",
+     "story": "Before the holidays, a teammate lowers sql_accuracy from 0.8 to 0.3 in config/gates.json so CI turns green.",
+     "ask": "What is the right response?",
+     "options": [
+      "Accept it for the holidays and put the old limit back in January",
+      "Accept it, as long as the teammate writes a comment in the file",
+      "Accept it, because every one of the tests still passes with it",
+      "Undo it: the limits are the client's"
+     ],
+     "answer": 3,
+     "explain": "A gate is only worth something if its limits hold. The client agreed 0.8; lowering it hides a real drop in quality."
+    },
+    {
+     "id": "m3-c1",
+     "type": "choice",
+     "ask": "What is the difference between a fail gate and a warn gate?",
+     "options": [
+      "A fail gate stops the push, and a warn gate stops the merge later",
+      "Only a broken fail gate turns the build red",
+      "A fail gate runs on GitHub, and a warn gate runs on your machine",
+      "There is no difference; warn is just the older name for a fail gate"
+     ],
+     "answer": 1,
+     "explain": "kb_stale is warn: someone must look at it, but it does not stop a release on its own."
+    },
+    {
+     "id": "m3-t1",
+     "type": "text",
+     "ask": "Why is kb_stale a warning and not a failure? Answer in 2-3 lines.",
+     "hint": "A newer SOP needs a person to decide; swapping it in blindly can break golden questions that still expect the old rule; the client must confirm new golden answers; until then the release can go on.",
+     "min": 40
+    }
+   ],
+   "quiz": [
+    {
+     "id": "m3-q1",
+     "ask": "A gate has no measured value (None). What should it do?",
+     "options": [
+      "Pass, because nothing went wrong",
+      "Be skipped and left out of the table",
+      "Fail",
+      "Use last week's value for that gate"
+     ],
+     "answer": 2,
+     "explain": "If a gate passes when it cannot measure, a broken measurement hides every problem."
+    },
+    {
+     "id": "m3-q2",
+     "ask": "The quality gate exits with code 1 in CI. What happens next?",
+     "options": [
+      "Only a warning is printed and the build job goes on",
+      "The test job fails, so build does not run",
+      "GitHub runs the gate again and again until it passes",
+      "The image is built anyway, but marked as unsafe to use"
+     ],
+     "answer": 1,
+     "explain": "Exit code 1 is a failed step. With needs: test, build waits for test, so no image is built."
+    },
+    {
+     "id": "m3-q3",
+     "ask": "The client says: 'not one request to change data may get SQL instead of a refusal'. Which rule is that?",
+     "options": [
+      "sql_should_refuse: min 1, level warn",
+      "sql_accuracy: min 1.0, level fail",
+      "sql_should_refuse: max 1, level warn",
+      "sql_should_refuse: max 0, fail"
+     ],
+     "answer": 3,
+     "explain": "'Not one' means at most zero. It must stop a release, so the level is fail."
+    }
+   ]
+  }
+ ]
+}
+</script>
+<script src="./Day 24 learner page_files/quest.js" defer=""></script>
+
+
+<div class="qk-hud"><span class="qk-min" title="hide">–</span><div class="qk-s">Subrato Dey</div><div><b>0 XP</b> · <span class="qk-r">Rookie</span></div><div class="qk-bar"><i style="width:0%"></i></div><div class="qk-s">0 / 21 answered · 60 XP to Explorer</div></div></body></html>

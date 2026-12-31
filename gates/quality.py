@@ -7,6 +7,7 @@ the client agreed, and fails the build when a "fail" limit is broken. A "warn" l
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 RULES_PATH = Path("config/gates.json")
@@ -21,17 +22,50 @@ def load_rules(path: Path = RULES_PATH) -> dict:
 
 def check(name: str, value, rule: dict) -> dict:
     """One gate. Compare one measured value with its rule."""
-    # CH2A: your code goes here
-    raise NotImplementedError("CH2A")
+    if ("min" in rule) == ("max" in rule):
+        raise ValueError(f"{name}: specify exactly one of min or max")
+    level = rule.get("level", "fail")
+    if level not in ("fail", "warn"):
+        raise ValueError(f"{name}: unknown gate level {level!r}")
+    minimum = "min" in rule
+    limit = rule["min" if minimum else "max"]
+    if not math.isfinite(limit):
+        raise ValueError(f"{name}: limit must be finite")
+    measurable = value is not None and math.isfinite(value)
+    if not measurable:
+        level = "fail"
+    ok = measurable and (value >= limit if minimum else value <= limit)
+    return {
+        "gate": name,
+        "value": value,
+        "limit": f"{'>=' if minimum else '<='} {limit}",
+        "level": level,
+        "ok": ok,
+    }
 
 
 def run_gates(measures: dict, rules: dict) -> list[dict]:
     """Every gate in rules, in the order of rules."""
-    # CH2B: your code goes here
-    raise NotImplementedError("CH2B")
+    if not rules:
+        raise ValueError("No quality gate rules configured")
+    return [check(name, measures.get(name), rule) for name, rule in rules.items()]
 
 
 def verdict(results: list[dict]) -> tuple[str, int]:
     """The build's answer, and the exit code CI reads."""
-    # CH2C: your code goes here
-    raise NotImplementedError("CH2C")
+    failed = 0
+    warnings = 0
+    for result in results:
+        level = result["level"]
+        if level not in ("fail", "warn"):
+            raise ValueError(f"Unknown gate level {level!r}")
+        if not result["ok"]:
+            if level == "fail":
+                failed += 1
+            else:
+                warnings += 1
+    if failed:
+        return f"RED: {failed} gate(s) failed", 1
+    if warnings:
+        return f"GREEN with {warnings} warning(s)", 0
+    return "GREEN", 0
